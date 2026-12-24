@@ -2,6 +2,15 @@
 // Note: 'JDK17', 'Maven' and 'SonarQube' must match the names configured
 // in your Jenkins Global Tool Configuration / SonarQube server settings.
 // Change these names if your Jenkins uses different names.
+// Runs Maven with sh on Linux and bat on Windows.
+def runMaven(String args) {
+    if (isUnix()) {
+        sh "mvn ${args}"
+    } else {
+        bat "mvn ${args}"
+    }
+}
+
 pipeline {
     agent any
 
@@ -19,13 +28,13 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'mvn -B clean compile'
+                script { runMaven('-B clean compile') }
             }
         }
 
         stage('Test') {
             steps {
-                sh 'mvn -B test'
+                script { runMaven('-B test') }
             }
             post {
                 always {
@@ -37,7 +46,7 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    sh 'mvn -B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System"'
+                    script { runMaven('-B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System"') }
                 }
             }
         }
@@ -52,7 +61,7 @@ pipeline {
 
         stage('Package') {
             steps {
-                sh 'mvn -B package -DskipTests'
+                script { runMaven('-B package -DskipTests') }
                 archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             }
         }
