@@ -45,7 +45,7 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
+                withSonarQubeEnv('SonarQube-Local') {
                     script { runMaven('-B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System"') }
                 }
             }
