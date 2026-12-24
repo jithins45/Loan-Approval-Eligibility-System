@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -104,5 +110,63 @@ class LoanEligibilityServiceTest {
 
         assertEquals("NO - Invalid input details",
                 service.checkEligibility(applicant, loan));
+    }
+
+    @Test
+    void nullAndOutOfRangeInputsShouldGetNo() {
+        Applicant validApplicant = new Applicant(28, 50000, 750, 5000);
+        LoanApplication validLoan = new LoanApplication(500000);
+
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(null, validLoan));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(validApplicant, null));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(new Applicant(0, 50000, 750, 5000), validLoan));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(new Applicant(28, 0, 750, 5000), validLoan));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(new Applicant(28, 50000, 299, 5000), validLoan));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(new Applicant(28, 50000, 901, 5000), validLoan));
+        assertEquals("NO - Invalid input details",
+                service.checkEligibility(new Applicant(28, 50000, 750, -1), validLoan));
+    }
+
+    @Test
+    void modelToStringShouldIncludeFieldValues() {
+        Applicant applicant = new Applicant(28, 50000, 750, 5000);
+        LoanApplication loan = new LoanApplication(500000);
+
+        assertTrue(applicant.toString().contains("age=28"));
+        assertTrue(applicant.toString().contains("creditScore=750"));
+        assertTrue(loan.toString().contains("requestedLoanAmount=500000.0"));
+    }
+
+    @Test
+    void mainShouldPrintResultForValidInput() {
+        String output = runMainWithInput("28\n50000\n750\n5000\n500000\n");
+        assertTrue(output.contains("Result: YES - Eligible for loan"));
+    }
+
+    @Test
+    void mainShouldHandleNonNumericInput() {
+        String output = runMainWithInput("abc\n");
+        assertTrue(output.contains("Result: NO - Invalid input details"));
+    }
+
+    private String runMainWithInput(String input) {
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        try {
+            System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            Main.main(new String[0]);
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+        return captured.toString(StandardCharsets.UTF_8);
     }
 }
