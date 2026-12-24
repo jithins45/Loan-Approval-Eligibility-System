@@ -46,7 +46,18 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube-Local') {
-                    script { runMaven('-B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System"') }
+                    // Pass the SonarQube token explicitly from Jenkins credentials
+                    // (Secret text, ID: sonar-token) so the scanner is authorised
+                    // even if the SonarQube server config has no token selected.
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        script {
+                            if (isUnix()) {
+                                sh 'mvn -B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System" -Dsonar.token=$SONAR_TOKEN'
+                            } else {
+                                bat 'mvn -B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System" -Dsonar.token=%SONAR_TOKEN%'
+                            }
+                        }
+                    }
                 }
             }
         }
