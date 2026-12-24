@@ -135,6 +135,6 @@ to the `main` branch.
 | Student 1 - @jithins45 | Project overview, README, `Applicant.java`, `LoanApplication.java`, `Main.java` |
 | Student 2 - @LIKITH-AI | Eligibility logic in `LoanEligibilityService.java`, rules and system design |
 | Student 3 - @malli-kr | `pom.xml`, JUnit tests, GitHub Actions workflow |
-| Student 4 - @niharrk24 | `Jenkinsfile`, SonarQube configuration, optional `Dockerfile` |
+| Student 4 - @niharrk2006 | `Jenkinsfile`, SonarQube configuration, optional `Dockerfile` |
 
 Add the team members' full names and roll numbers next to their GitHub usernames.
