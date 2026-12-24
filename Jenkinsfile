@@ -46,34 +46,29 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube-Local') {
-                    script {
-                        // sonar-maven-plugin 5.x defaults to SonarQube Cloud unless
-                        // sonar.host.url is explicitly provided, and reads sonar.*
-                        // project metadata from pom.xml.
-                        if (isUnix()) {
-                            sh '''
-                                set -- -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-                                if [ -n "$SONAR_HOST_URL" ]; then
-                                    set -- "$@" "-Dsonar.host.url=$SONAR_HOST_URL"
-                                fi
-                                TOKEN="${SONAR_TOKEN:-$SONAR_AUTH_TOKEN}"
-                                if [ -n "$TOKEN" ]; then
-                                    set -- "$@" "-Dsonar.token=$TOKEN"
-                                fi
-                                mvn "$@"
-                            '''
-                        } else {
-                            bat '''
-                                @echo off
-                                setlocal
-                                set "HOST_ARG="
-                                set "TOKEN_ARG="
-                                if defined SONAR_HOST_URL set HOST_ARG="-Dsonar.host.url=%SONAR_HOST_URL%"
-                                set "TOKEN=%SONAR_TOKEN%"
-                                if not defined SONAR_TOKEN set "TOKEN=%SONAR_AUTH_TOKEN%"
-                                if defined TOKEN set TOKEN_ARG="-Dsonar.token=%TOKEN%"
-                                call mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar %HOST_ARG% %TOKEN_ARG%
-                            '''
+                    // Explicitly bind the SonarQube token from Jenkins credentials
+                    // (Secret text, ID: sonar-token). withSonarQubeEnv alone only
+                    // injects a token if one is selected in the server config,
+                    // which caused the 'not authorized' analysis failure.
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        script {
+                            if (isUnix()) {
+                                sh '''
+                                    HOST_ARG=""
+                                    if [ -n "$SONAR_HOST_URL" ]; then
+                                        HOST_ARG="-Dsonar.host.url=$SONAR_HOST_URL"
+                                    fi
+                                    mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar $HOST_ARG "-Dsonar.token=$SONAR_TOKEN"
+                                '''
+                            } else {
+                                bat '''
+                                    @echo off
+                                    setlocal
+                                    set "HOST_ARG="
+                                    if defined SONAR_HOST_URL set HOST_ARG="-Dsonar.host.url=%SONAR_HOST_URL%"
+                                    call mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar %HOST_ARG% "-Dsonar.token=%SONAR_TOKEN%"
+                                '''
+                            }
                         }
                     }
                 }
