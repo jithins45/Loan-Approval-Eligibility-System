@@ -1,5 +1,5 @@
 // Student 4 - Jenkins, SonarQube and DevOps pipeline
-// Note: 'JDK17', 'Maven' and 'SonarQube' must match the names configured
+// Note: 'JDK 25', 'Maven-3.10' and 'SonarQube-Local' must match the names configured
 // in your Jenkins Global Tool Configuration / SonarQube server settings.
 // Change these names if your Jenkins uses different names.
 // Runs Maven with sh on Linux and bat on Windows.
@@ -7,7 +7,7 @@ def runMaven(String args) {
     if (isUnix()) {
         sh "mvn ${args}"
     } else {
-        bat "mvn ${args}"
+        bat "call mvn ${args}"
     }
 }
 
@@ -46,16 +46,34 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube-Local') {
-                    // Pass the SonarQube token explicitly from Jenkins credentials
-                    // (Secret text, ID: sonar-token) so the scanner is authorised
-                    // even if the SonarQube server config has no token selected.
-                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                        script {
-                            if (isUnix()) {
-                                sh 'mvn -B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System" -Dsonar.token=$SONAR_TOKEN'
-                            } else {
-                                bat 'mvn -B sonar:sonar -Dsonar.projectKey=loan-approval-eligibility-system -Dsonar.projectName="Loan Approval Eligibility System" -Dsonar.token=%SONAR_TOKEN%'
-                            }
+                    script {
+                        // sonar-maven-plugin 5.x defaults to SonarQube Cloud unless
+                        // sonar.host.url is explicitly provided, and reads sonar.*
+                        // project metadata from pom.xml.
+                        if (isUnix()) {
+                            sh '''
+                                set -- -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+                                if [ -n "$SONAR_HOST_URL" ]; then
+                                    set -- "$@" "-Dsonar.host.url=$SONAR_HOST_URL"
+                                fi
+                                TOKEN="${SONAR_TOKEN:-$SONAR_AUTH_TOKEN}"
+                                if [ -n "$TOKEN" ]; then
+                                    set -- "$@" "-Dsonar.token=$TOKEN"
+                                fi
+                                mvn "$@"
+                            '''
+                        } else {
+                            bat '''
+                                @echo off
+                                setlocal
+                                set "HOST_ARG="
+                                set "TOKEN_ARG="
+                                if defined SONAR_HOST_URL set HOST_ARG="-Dsonar.host.url=%SONAR_HOST_URL%"
+                                set "TOKEN=%SONAR_TOKEN%"
+                                if not defined SONAR_TOKEN set "TOKEN=%SONAR_AUTH_TOKEN%"
+                                if defined TOKEN set TOKEN_ARG="-Dsonar.token=%TOKEN%"
+                                call mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar %HOST_ARG% %TOKEN_ARG%
+                            '''
                         }
                     }
                 }
