@@ -11,13 +11,11 @@ import java.util.Scanner;
 public class Main {
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-
         System.out.println("========================================");
         System.out.println(" Loan Approval Eligibility System");
         System.out.println("========================================");
 
-        try {
+        try (Scanner scanner = new Scanner(System.in)) {
             System.out.print("Enter age: ");
             int age = scanner.nextInt();
 
@@ -46,8 +44,6 @@ public class Main {
         } catch (InputMismatchException e) {
             System.out.println("Result: NO - Invalid input details");
             System.out.println("Please enter numbers only and try again.");
-        } finally {
-            scanner.close();
         }
     }
 }
